@@ -1,0 +1,95 @@
+@model List<Product>
+@{ ViewData["Title"] = "Sell"; }
+
+<div class="pos">
+    <section>
+        <input id="search" class="input" placeholder="Search by name, SKU or size..." autofocus />
+        <div class="grid" id="grid">
+            @foreach (var p in Model)
+            {
+                <button class="card" data-id="@p.Id" data-name="@p.Name (@p.Size)" data-price="@p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-stock="@p.Stock" data-search="@($"{p.Name} {p.Sku} {p.Size}".ToLower())">
+                    <strong>@p.Name</strong>
+                    <small>@p.Sku &middot; @p.Size</small>
+                    <span class="price">@($"R{p.Price:0.00}")</span>
+                    <small>@p.Stock in stock</small>
+                </button>
+            }
+        </div>
+    </section>
+
+    <aside class="cart">
+        <h2>Current sale</h2>
+        <div id="lines"><p class="muted">Tap an item to add it.</p></div>
+        <div class="total"><span>Total</span><span id="total">R0.00</span></div>
+        <select id="payment" class="input">
+            <option>Cash</option>
+            <option>Card</option>
+            <option>EFT</option>
+        </select>
+        <button id="checkout" class="btn primary big">Charge</button>
+        <button id="clear" class="btn ghost">Clear</button>
+        <p id="msg" class="error"></p>
+    </aside>
+</div>
+
+@section Scripts {
+<script>
+    const cart = {};
+    const money = n => "R" + n.toFixed(2);
+
+    document.getElementById("grid").addEventListener("click", e => {
+        const card = e.target.closest(".card");
+        if (!card) return;
+        const id = card.dataset.id;
+        const stock = parseInt(card.dataset.stock);
+        if (!cart[id]) cart[id] = { id: parseInt(id), name: card.dataset.name, price: parseFloat(card.dataset.price), qty: 0, stock: stock };
+        if (cart[id].qty < stock) cart[id].qty++;
+        render();
+    });
+
+    document.getElementById("lines").addEventListener("click", e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const item = cart[btn.dataset.id];
+        if (btn.dataset.act === "plus" && item.qty < item.stock) item.qty++;
+        if (btn.dataset.act === "minus") item.qty--;
+        if (item.qty <= 0) delete cart[btn.dataset.id];
+        render();
+    });
+
+    function render() {
+        const items = Object.values(cart);
+        const box = document.getElementById("lines");
+        box.innerHTML = items.length ? "" : '<p class="muted">Tap an item to add it.</p>';
+        let total = 0;
+        items.forEach(i => {
+            total += i.price * i.qty;
+            box.innerHTML += `<div class="line"><div><strong>${i.name}</strong><small>${money(i.price)} each</small></div>
+                <div class="qty"><button data-act="minus" data-id="${i.id}">-</button><span>${i.qty}</span><button data-act="plus" data-id="${i.id}">+</button></div></div>`;
+        });
+        document.getElementById("total").textContent = money(total);
+    }
+
+    document.getElementById("clear").onclick = () => { Object.keys(cart).forEach(k => delete cart[k]); render(); };
+
+    document.getElementById("search").addEventListener("input", e => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".card").forEach(c => c.style.display = c.dataset.search.includes(q) ? "" : "none");
+    });
+
+    document.getElementById("checkout").onclick = async () => {
+        const items = Object.values(cart).map(i => ({ productId: i.id, quantity: i.qty }));
+        const msg = document.getElementById("msg");
+        msg.textContent = "";
+        if (!items.length) { msg.textContent = "Cart is empty."; return; }
+        const res = await fetch("/Pos/Checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentMethod: document.getElementById("payment").value, items })
+        });
+        if (!res.ok) { msg.textContent = await res.text(); return; }
+        const data = await res.json();
+        window.location = "/Pos/Receipt/" + data.saleId;
+    };
+</script>
+}

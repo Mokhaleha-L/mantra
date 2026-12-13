@@ -1,0 +1,25 @@
+@model List<Product>
+@{ ViewData["Title"] = "Products"; }
+
+<div class="page">
+    <div class="row"><h1>Products</h1><a class="btn primary" asp-action="Create">+ Add product</a></div>
+    <table>
+        <thead><tr><th>Name</th><th>SKU</th><th>Size</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>@p.Name</td><td>@p.Sku</td><td>@p.Size</td>
+                <td>@($"R{p.Price:0.00}")</td>
+                <td class="@(p.Stock <= 3 ? "low" : "")">@p.Stock</td>
+                <td class="actions">
+                    <a class="btn ghost" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete this product?');">
+                        <button class="btn danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

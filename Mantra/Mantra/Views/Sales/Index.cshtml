@@ -1,0 +1,26 @@
+@model List<Sale>
+@{ ViewData["Title"] = "Sales"; }
+
+<div class="page">
+    <h1>Sales</h1>
+    <div class="stats">
+        <div class="stat"><small>Today's takings</small><strong>@($"R{(decimal)ViewBag.TodayTotal:0.00}")</strong></div>
+        <div class="stat"><small>Today's sales</small><strong>@ViewBag.TodayCount</strong></div>
+    </div>
+    <table>
+        <thead><tr><th>#</th><th>Date</th><th>Items</th><th>Payment</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td>@s.Id</td>
+                <td>@s.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@s.Items.Count</td>
+                <td>@s.PaymentMethod</td>
+                <td>@($"R{s.Total:0.00}")</td>
+                <td><a class="btn ghost" asp-controller="Pos" asp-action="Receipt" asp-route-id="@s.Id">Receipt</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

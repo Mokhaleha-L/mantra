@@ -1,0 +1,20 @@
+@model Sale
+@{ ViewData["Title"] = "Receipt"; }
+
+<div class="receipt">
+    <h2>MLK DRIP</h2>
+    <p class="muted">Receipt #@Model.Id &middot; @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
+    <hr />
+    @foreach (var i in Model.Items)
+    {
+        <div class="rline"><span>@i.Quantity x @i.ProductName</span><span>@($"R{i.UnitPrice * i.Quantity:0.00}")</span></div>
+    }
+    <hr />
+    <div class="rline"><strong>Total</strong><strong>@($"R{Model.Total:0.00}")</strong></div>
+    <p class="muted">Paid by @Model.PaymentMethod</p>
+    <p>Thanks for shopping with us!</p>
+    <div class="no-print">
+        <button class="btn primary" onclick="window.print()">Print</button>
+        <a class="btn ghost" asp-action="Index">New sale</a>
+    </div>
+</div>
